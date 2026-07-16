@@ -8,6 +8,7 @@ import com.insightfin.coreapi.domain.model.RecurrenceFrequency;
 import com.insightfin.coreapi.domain.model.RecurringTransaction;
 import com.insightfin.coreapi.domain.model.Transaction;
 import com.insightfin.coreapi.domain.model.TransactionType;
+import com.insightfin.coreapi.domain.port.in.EvaluateBudgetAlertsUseCase;
 import com.insightfin.coreapi.domain.port.out.CategoryRepository;
 import com.insightfin.coreapi.domain.port.out.EventPublisher;
 import com.insightfin.coreapi.domain.port.out.RecurringTransactionRepository;
@@ -37,6 +38,7 @@ class RecurringTransactionServiceTest {
     @Mock TransactionRepository transactionRepository;
     @Mock CategoryRepository categoryRepository;
     @Mock EventPublisher eventPublisher;
+    @Mock EvaluateBudgetAlertsUseCase evaluateBudgetAlertsUseCase;
 
     private RecurringTransactionService service;
 
@@ -46,7 +48,8 @@ class RecurringTransactionServiceTest {
     @BeforeEach
     void setUp() {
         service = new RecurringTransactionService(
-                recurringRepository, transactionRepository, categoryRepository, eventPublisher);
+                recurringRepository, transactionRepository, categoryRepository, eventPublisher,
+                evaluateBudgetAlertsUseCase);
         userId = UUID.randomUUID();
         categoryId = UUID.randomUUID();
     }
@@ -72,6 +75,7 @@ class RecurringTransactionServiceTest {
 
         verify(transactionRepository).save(any(Transaction.class));
         verify(eventPublisher).publishTransactionCreated(any(TransactionCreatedEvent.class));
+        verify(evaluateBudgetAlertsUseCase).execute(eq(userId), eq(categoryId), eq(today));
         assertThat(result.getLastGeneratedAt()).isEqualTo(today);
         assertThat(result.getNextOccurrence()).isEqualTo(today.plusMonths(1));
     }
@@ -218,6 +222,7 @@ class RecurringTransactionServiceTest {
         // 4 occurrences: D-3, D-2, D-1, D-0 (today)
         verify(transactionRepository, times(4)).save(any(Transaction.class));
         verify(eventPublisher, times(4)).publishTransactionCreated(any());
+        verify(evaluateBudgetAlertsUseCase, times(4)).execute(eq(userId), eq(categoryId), any());
 
         ArgumentCaptor<RecurringTransaction> captor = ArgumentCaptor.forClass(RecurringTransaction.class);
         verify(recurringRepository, atLeastOnce()).save(captor.capture());

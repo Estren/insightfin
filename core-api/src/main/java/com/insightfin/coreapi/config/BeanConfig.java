@@ -1,6 +1,7 @@
 package com.insightfin.coreapi.config;
 
 import com.insightfin.coreapi.application.service.*;
+import com.insightfin.coreapi.domain.port.in.EvaluateBudgetAlertsUseCase;
 import com.insightfin.coreapi.domain.port.out.*;
 import com.insightfin.coreapi.domain.port.out.AvatarStoragePort;
 import com.insightfin.coreapi.domain.port.out.EventPublisher;
@@ -61,8 +62,10 @@ public class BeanConfig {
     @ApplicationScoped
     public TransactionService transactionService(TransactionRepository transactionRepository,
                                                  CategoryRepository categoryRepository,
-                                                 EventPublisher eventPublisher) {
-        return new TransactionService(transactionRepository, categoryRepository, eventPublisher);
+                                                 EventPublisher eventPublisher,
+                                                 EvaluateBudgetAlertsUseCase evaluateBudgetAlertsUseCase) {
+        return new TransactionService(transactionRepository, categoryRepository, eventPublisher,
+                evaluateBudgetAlertsUseCase);
     }
 
     @Produces
@@ -78,9 +81,10 @@ public class BeanConfig {
             RecurringTransactionRepository recurringRepository,
             TransactionRepository transactionRepository,
             CategoryRepository categoryRepository,
-            EventPublisher eventPublisher) {
+            EventPublisher eventPublisher,
+            EvaluateBudgetAlertsUseCase evaluateBudgetAlertsUseCase) {
         return new RecurringTransactionService(recurringRepository, transactionRepository,
-                categoryRepository, eventPublisher);
+                categoryRepository, eventPublisher, evaluateBudgetAlertsUseCase);
     }
 
     @Produces

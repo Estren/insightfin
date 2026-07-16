@@ -7,8 +7,8 @@ to give the Coach Agent a coherent story to tell across the 5 anchor
 questions from the Agents League plan (`.claude/docs/agents-league/plan.md`).
 
 Budget-alert notifications (kind=BUDGET_ALERT) are *not* directly seeded:
-they fire from the Kafka consumer when transactions cross 50/80/100% of a
-budget. They appear automatically if Kafka is up locally during the seed.
+core-api evaluates them inline when a transaction crosses 50/80/100% of a
+budget. They appear automatically during the seed.
 
 Designed narrative (anchored so the "bad" month is the CURRENT month):
     - April 2026: "good" month — high savings, all budgets within limit

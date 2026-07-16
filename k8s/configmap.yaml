@@ -10,10 +10,6 @@ data:
   DB_USERNAME: insightfin
   QUARKUS_DATASOURCE_JDBC_URL: jdbc:postgresql://postgres:5432/insightfin
 
-  # Kafka
-  KAFKA_BOOTSTRAP_SERVERS: kafka:9092
-  KAFKA_CONSUMER_GROUP: ai-service
-
   # Service discovery
   CORE_API_URL: http://core-api:8080
 

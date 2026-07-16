@@ -5,6 +5,7 @@ import com.insightfin.coreapi.domain.exception.ResourceNotFoundException;
 import com.insightfin.coreapi.domain.model.Category;
 import com.insightfin.coreapi.domain.model.Transaction;
 import com.insightfin.coreapi.domain.model.TransactionType;
+import com.insightfin.coreapi.domain.port.in.EvaluateBudgetAlertsUseCase;
 import com.insightfin.coreapi.domain.port.out.CategoryRepository;
 import com.insightfin.coreapi.domain.port.out.EventPublisher;
 import com.insightfin.coreapi.domain.port.out.TransactionRepository;
@@ -33,12 +34,14 @@ class TransactionServiceTest {
     @Mock TransactionRepository transactionRepository;
     @Mock CategoryRepository categoryRepository;
     @Mock EventPublisher eventPublisher;
+    @Mock EvaluateBudgetAlertsUseCase evaluateBudgetAlertsUseCase;
 
     private TransactionService service;
 
     @BeforeEach
     void setUp() {
-        service = new TransactionService(transactionRepository, categoryRepository, eventPublisher);
+        service = new TransactionService(transactionRepository, categoryRepository, eventPublisher,
+                evaluateBudgetAlertsUseCase);
     }
 
     // --- T1 ---
@@ -63,6 +66,28 @@ class TransactionServiceTest {
                 ArgumentCaptor.forClass(TransactionCreatedEvent.class);
         verify(eventPublisher).publishTransactionCreated(eventCaptor.capture());
         assertThat(eventCaptor.getValue().userId()).isEqualTo(saved.getUserId());
+
+        verify(evaluateBudgetAlertsUseCase).execute(saved.getUserId(), saved.getCategoryId(), saved.getDate());
+    }
+
+    // --- T1b ---
+    @Test
+    void create_income_doesNotEvaluateBudgetAlerts() {
+        UUID userId = UUID.randomUUID();
+        UUID categoryId = UUID.randomUUID();
+        LocalDate date = LocalDate.of(2026, 5, 1);
+
+        when(categoryRepository.findById(categoryId)).thenReturn(Optional.of(buildCategory(categoryId)));
+
+        Transaction saved = buildTransaction(UUID.randomUUID(), userId, categoryId);
+        saved.setType(TransactionType.INCOME);
+        when(transactionRepository.save(any())).thenReturn(saved);
+
+        service.execute(userId, categoryId, TransactionType.INCOME,
+                new BigDecimal("2000.00"), "Salary", date);
+
+        verify(eventPublisher).publishTransactionCreated(any());
+        verifyNoInteractions(evaluateBudgetAlertsUseCase);
     }
 
     // --- T2 ---

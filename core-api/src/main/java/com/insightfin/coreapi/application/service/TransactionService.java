@@ -6,6 +6,7 @@ import com.insightfin.coreapi.domain.model.Transaction;
 import com.insightfin.coreapi.domain.model.TransactionType;
 import com.insightfin.coreapi.domain.port.in.CreateTransactionUseCase;
 import com.insightfin.coreapi.domain.port.in.DeleteTransactionUseCase;
+import com.insightfin.coreapi.domain.port.in.EvaluateBudgetAlertsUseCase;
 import com.insightfin.coreapi.domain.port.in.ListTransactionsUseCase;
 import com.insightfin.coreapi.domain.port.in.UpdateTransactionUseCase;
 import com.insightfin.coreapi.domain.port.out.CategoryRepository;
@@ -24,13 +25,16 @@ public class TransactionService implements CreateTransactionUseCase, ListTransac
     private final TransactionRepository transactionRepository;
     private final CategoryRepository categoryRepository;
     private final EventPublisher eventPublisher;
+    private final EvaluateBudgetAlertsUseCase evaluateBudgetAlertsUseCase;
 
     public TransactionService(TransactionRepository transactionRepository,
                               CategoryRepository categoryRepository,
-                              EventPublisher eventPublisher) {
+                              EventPublisher eventPublisher,
+                              EvaluateBudgetAlertsUseCase evaluateBudgetAlertsUseCase) {
         this.transactionRepository = transactionRepository;
         this.categoryRepository = categoryRepository;
         this.eventPublisher = eventPublisher;
+        this.evaluateBudgetAlertsUseCase = evaluateBudgetAlertsUseCase;
     }
 
     @Override
@@ -54,6 +58,11 @@ public class TransactionService implements CreateTransactionUseCase, ListTransac
         eventPublisher.publishTransactionCreated(new TransactionCreatedEvent(
                 saved.getUserId(), saved.getId(), saved.getCategoryId(),
                 saved.getAmount(), saved.getType().name(), saved.getDate()));
+
+        // INCOME transactions never consume a budget, so they cannot trigger a budget alert.
+        if (saved.getType() == TransactionType.EXPENSE) {
+            evaluateBudgetAlertsUseCase.execute(saved.getUserId(), saved.getCategoryId(), saved.getDate());
+        }
 
         return saved;
     }

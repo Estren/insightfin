@@ -19,7 +19,6 @@ from app.coach_agent.agent import (
 from app.coach_agent.api.chat_routes import router as coach_router
 from app.config import settings
 from app.core_api.client import CoreApiClient, make_http_client
-from app.kafka.consumer import KafkaConsumer
 from app.middleware.internal_auth import internal_auth_middleware
 from app.scheduler.jobs import Scheduler
 
@@ -71,7 +70,6 @@ async def lifespan(app: FastAPI):
     core_api = CoreApiClient(http_client)
     llm = LLMClient()
     orchestrator = Orchestrator(core_api, llm)
-    kafka_consumer = KafkaConsumer(orchestrator)
     scheduler = Scheduler(orchestrator)
 
     app.state.orchestrator = orchestrator
@@ -101,25 +99,12 @@ async def lifespan(app: FastAPI):
                 traceback=traceback.format_exc(),
             )
 
-    # Kafka is best-effort: when the broker isn't reachable (e.g. running
-    # outside docker-compose for a quick coach-agent test), log and continue.
-    # Only the input pipeline for transaction.created / goal.contributed is
-    # lost — the rest of the service (cron, HTTP endpoints, coach) works.
-    kafka_started = False
-    try:
-        await kafka_consumer.start()
-        kafka_started = True
-    except Exception as exc:
-        log.error("kafka_consumer_start_failed", error=str(exc))
-
     scheduler.start()
 
     log.info("ai_service_started")
     yield
 
     scheduler.stop()
-    if kafka_started:
-        await kafka_consumer.stop()
     await http_client.aclose()
     log.info("ai_service_stopped")
 

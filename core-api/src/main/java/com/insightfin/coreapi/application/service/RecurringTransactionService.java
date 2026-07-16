@@ -10,6 +10,7 @@ import com.insightfin.coreapi.domain.model.Transaction;
 import com.insightfin.coreapi.domain.model.TransactionType;
 import com.insightfin.coreapi.domain.port.in.CreateRecurringTransactionUseCase;
 import com.insightfin.coreapi.domain.port.in.DeleteRecurringTransactionUseCase;
+import com.insightfin.coreapi.domain.port.in.EvaluateBudgetAlertsUseCase;
 import com.insightfin.coreapi.domain.port.in.GetRecurringTransactionUseCase;
 import com.insightfin.coreapi.domain.port.in.ListRecurringTransactionsUseCase;
 import com.insightfin.coreapi.domain.port.in.PauseRecurringTransactionUseCase;
@@ -37,15 +38,18 @@ public class RecurringTransactionService implements
     private final TransactionRepository transactionRepository;
     private final CategoryRepository categoryRepository;
     private final EventPublisher eventPublisher;
+    private final EvaluateBudgetAlertsUseCase evaluateBudgetAlertsUseCase;
 
     public RecurringTransactionService(RecurringTransactionRepository recurringRepository,
                                        TransactionRepository transactionRepository,
                                        CategoryRepository categoryRepository,
-                                       EventPublisher eventPublisher) {
+                                       EventPublisher eventPublisher,
+                                       EvaluateBudgetAlertsUseCase evaluateBudgetAlertsUseCase) {
         this.recurringRepository = recurringRepository;
         this.transactionRepository = transactionRepository;
         this.categoryRepository = categoryRepository;
         this.eventPublisher = eventPublisher;
+        this.evaluateBudgetAlertsUseCase = evaluateBudgetAlertsUseCase;
     }
 
     @Override
@@ -198,6 +202,11 @@ public class RecurringTransactionService implements
         eventPublisher.publishTransactionCreated(new TransactionCreatedEvent(
                 saved.getUserId(), saved.getId(), saved.getCategoryId(),
                 saved.getAmount(), saved.getType().name(), saved.getDate()));
+
+        // INCOME transactions never consume a budget, so they cannot trigger a budget alert.
+        if (saved.getType() == TransactionType.EXPENSE) {
+            evaluateBudgetAlertsUseCase.execute(saved.getUserId(), saved.getCategoryId(), saved.getDate());
+        }
     }
 
     private RecurringTransaction findOwned(UUID userId, UUID recurringId) {
