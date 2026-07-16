@@ -42,20 +42,26 @@ jobs:
     runs-on: ubuntu-latest
     needs: test
     if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      packages: write
     steps:
       - uses: actions/checkout@v4
 
-      - name: Login ACR
+      - name: Lowercase owner for GHCR
+        run: echo "OWNER=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_ENV"
+
+      - name: Login GHCR
         uses: azure/docker-login@v1
         with:
-          login-server: ${{ secrets.ACR_SERVER }}
-          username: ${{ secrets.ACR_USERNAME }}
-          password: ${{ secrets.ACR_PASSWORD }}
+          login-server: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build & Push image
         run: |
-          docker build -t ${{ secrets.ACR_SERVER }}/ai-service:${{ github.sha }} ai/
-          docker push ${{ secrets.ACR_SERVER }}/ai-service:${{ github.sha }}
+          docker build -t ghcr.io/${{ env.OWNER }}/ai-service:${{ github.sha }} ai/
+          docker push ghcr.io/${{ env.OWNER }}/ai-service:${{ github.sha }}
 
       - name: Azure Login
         uses: azure/login@v1
@@ -67,4 +73,4 @@ jobs:
           az containerapp update \
             --name ai-service \
             --resource-group ${{ secrets.RESOURCE_GROUP }} \
-            --image ${{ secrets.ACR_SERVER }}/ai-service:${{ github.sha }}
+            --image ghcr.io/${{ env.OWNER }}/ai-service:${{ github.sha }}

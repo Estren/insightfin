@@ -9,9 +9,9 @@ Example:
     python -m scripts.test_coach_local 7ab022f9-a5c8-45ff-9ab8-7562dead8ef2 \
         "qual meu health score em 2026-05?"
 
-This script bypasses FastAPI and Kafka — it builds the same components the
-service `lifespan` builds, then calls the agent directly. It does NOT touch
-the existing batch orchestrator.
+This script bypasses FastAPI — it builds the same components the service
+`lifespan` builds, then calls the agent directly. It does NOT touch the
+existing batch orchestrator.
 """
 
 from __future__ import annotations
