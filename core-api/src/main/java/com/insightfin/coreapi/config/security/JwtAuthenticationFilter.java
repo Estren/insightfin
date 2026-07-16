@@ -127,7 +127,8 @@ public class JwtAuthenticationFilter implements ContainerRequestFilter {
                 || normalized.startsWith("swagger-ui")
                 || normalized.startsWith("q/")
                 || normalized.startsWith("v3/api-docs")
-                || normalized.startsWith("openapi");
+                || normalized.startsWith("openapi")
+                || normalized.startsWith("api/ops/warmup");
     }
 
     private boolean isVerificationAllowedPath(String path) {

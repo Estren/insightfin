@@ -1,0 +1,22 @@
+name: warmup
+
+# Container Apps run with minReplicas:0 to cut idle compute cost, and only
+# scale up on incoming HTTP traffic — not on a timer. Both core-api and
+# ai-service run in-process cron schedulers that need the container awake
+# at the exact moment they fire, so this pings them shortly beforehand.
+on:
+  schedule:
+    - cron: '55 4 * * *' # daily, 5 min before core-api's 05:00 UTC RecurringTransactionScheduler
+    - cron: '50 7 1 * *' # monthly, 10 min before ai-service's 08:00 UTC batch (1st of month)
+  workflow_dispatch:
+
+jobs:
+  warmup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Wake core-api
+        run: curl -sf --retry 3 --retry-delay 5 --max-time 15 https://coreapi.insightfin.app/q/health/live
+
+      - name: Wake ai-service (monthly batch only)
+        if: github.event.schedule == '50 7 1 * *' || github.event_name == 'workflow_dispatch'
+        run: curl -sf --retry 3 --retry-delay 5 --max-time 15 https://coreapi.insightfin.app/api/ops/warmup
