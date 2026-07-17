@@ -65,5 +65,4 @@ ai/.pytest_cache/
 # Personal
 personal-notes/
 .claude/
-CLAUDE.md
 GEMINI.md
